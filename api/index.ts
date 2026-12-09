@@ -1250,20 +1250,17 @@ app.post('/api/disha/login', async (req, res) => {
       return;
     }
 
-    // Appx web clients require the WEB device marker and API version.
-    // Keep the login request URL-encoded and never log credentials or tokens.
-    const form = new URLSearchParams();
-    form.set('email', email.trim());
-    form.set('password', password);
-    form.set('device_type', 'WEB');
+    // Match the known GB DOC Disha client request format: multipart FormData
+    // POST /post/userLogin?extra_details=0 with Appx website headers.
+    const form = new FormData();
+    form.append('email', email.trim());
+    form.append('password', password);
 
     const loginHeaders: Record<string, string> = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
       'Auth-Key': 'appxapi',
       'Client-Service': 'Appx',
-      'appx-version': '2',
-      'device_type': 'WEB',
-      'Content-Type': 'application/x-www-form-urlencoded',
+      'source': 'website',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
       'Accept': 'application/json',
     };
     // Do not let a slow/unresponsive upstream leave the login UI spinning forever.
@@ -1271,10 +1268,10 @@ app.post('/api/disha/login', async (req, res) => {
     const upstreamTimeout = setTimeout(() => upstreamController.abort(), 12000);
     let upRes: Response;
     try {
-      upRes = await fetch(`${DISHA_API}/post/userLogin`, {
+      upRes = await fetch(`${DISHA_API}/post/userLogin?extra_details=0`, {
         method: 'POST',
         headers: loginHeaders,
-        body: form.toString(),
+        body: form,
         signal: upstreamController.signal,
       });
     } finally {
