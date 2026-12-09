@@ -1250,26 +1250,23 @@ app.post('/api/disha/login', async (req, res) => {
       return;
     }
 
-    // Disha Appx login expects the Windows client request shape.
-    // Do not reuse the generic website headers or spoof client IP headers here.
-    const form = new FormData();
-    form.append('source', 'windows');
-    form.append('phone', email.trim());
-    form.append('email', email.trim());
-    form.append('password', password);
-    form.append('mydeviceid', 'HIMDOCWEB01');
-    form.append('extra_details', '1');
+    // Match the public Appx CMS login client request exactly:
+    // POST /post/userLogin with URL-encoded email and password only.
+    // Do not add platform-specific fields or an extra_details query parameter.
+    const form = new URLSearchParams();
+    form.set('email', email.trim());
+    form.set('password', password);
 
     const loginHeaders: Record<string, string> = {
       'Auth-Key': 'appxapi',
       'Client-Service': 'Appx',
-      'Source': 'windows',
+      'Content-Type': 'application/x-www-form-urlencoded',
       'Accept': 'application/json',
     };
-    const upRes = await fetch(`${DISHA_API}/post/userLogin?extra_details=0`, {
+    const upRes = await fetch(`${DISHA_API}/post/userLogin`, {
       method: 'POST',
       headers: loginHeaders,
-      body: form,
+      body: form.toString(),
     });
 
     const responseText = await upRes.text();
