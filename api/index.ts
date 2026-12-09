@@ -1252,9 +1252,12 @@ app.post('/api/disha/login', async (req, res) => {
     const form = new FormData();
     form.append('email', email.trim());
     form.append('password', password);
+    // Appx login requires the guest User-ID header; omitting it is rejected as Bad Request.
+    const loginHeaders = buildDishaHeaders(undefined, '0');
+    loginHeaders['Accept'] = 'application/json';
     const upRes = await fetch(`${DISHA_API}/post/userLogin?extra_details=0`, {
       method: 'POST',
-      headers: buildDishaHeaders(),
+      headers: loginHeaders,
       body: form,
     });
     const json: any = await upRes.json().catch(() => null);
