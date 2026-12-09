@@ -1250,16 +1250,19 @@ app.post('/api/disha/login', async (req, res) => {
       return;
     }
 
-    // Match the public Appx CMS login client request exactly:
-    // POST /post/userLogin with URL-encoded email and password only.
-    // Do not add platform-specific fields or an extra_details query parameter.
+    // Appx web clients require the WEB device marker and API version.
+    // Keep the login request URL-encoded and never log credentials or tokens.
     const form = new URLSearchParams();
     form.set('email', email.trim());
     form.set('password', password);
+    form.set('device_type', 'WEB');
 
     const loginHeaders: Record<string, string> = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
       'Auth-Key': 'appxapi',
       'Client-Service': 'Appx',
+      'appx-version': '2',
+      'device_type': 'WEB',
       'Content-Type': 'application/x-www-form-urlencoded',
       'Accept': 'application/json',
     };
