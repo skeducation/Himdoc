@@ -1221,37 +1221,6 @@ app.get('/api/public/himdoc-auth', (_req, res) => {
   });
 });
 
-// 1b. Cloudflare Turnstile Anti-Bot Challenge Verification endpoint
-app.post('/api/public/cf-challenge', (req, res) => {
-  const { brand, webdriver, rayId } = req.body || {};
-  const ua = String(req.headers['user-agent'] || '');
-  if (
-    webdriver === true ||
-    brand !== 'HIMDOC' ||
-    !ua ||
-    BLOCKED_SCRAPER_UA_REGEX.test(ua) ||
-    /HeadlessChrome|PhantomJS|Playwright|Selenium|Cypress/i.test(ua)
-  ) {
-    res.status(403).json({
-      success: false,
-      error: 'Automated bot blocked by Cloudflare & HIMDOC Security.',
-    });
-    return;
-  }
-  const now = Date.now();
-  const cleanRay = String(rayId || crypto.randomBytes(8).toString('hex')).slice(0, 16);
-  const sig = crypto
-    .createHmac('sha256', AES_KEY)
-    .update(`CF_CLEARANCE:${cleanRay}:${Math.floor(now / 3600000)}`)
-    .digest('hex')
-    .slice(0, 32);
-  res.json({
-    success: true,
-    rayId: cleanRay,
-    clearanceToken: `${cleanRay}.${now}.${sig}`,
-  });
-});
-
 // 2. Disha Owner Session Retrieve — Permanently Locked so no one can ever extract owner tokens
 app.get('/api/public/disha-owner', (_req, res) => {
   res.status(403).json({
