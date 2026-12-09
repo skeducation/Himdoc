@@ -1249,16 +1249,21 @@ app.post('/api/disha/login', async (req, res) => {
       res.status(400).json({ success: false, error: 'Valid mobile/email and password required' });
       return;
     }
-    const form = new FormData();
-    form.append('email', email.trim());
-    form.append('password', password);
-    // Appx login requires the guest User-ID header; omitting it is rejected as Bad Request.
-    const loginHeaders = buildDishaHeaders(undefined, '0');
-    loginHeaders['Accept'] = 'application/json';
-    const upRes = await fetch(`${DISHA_API}/post/userLogin?extra_details=0`, {
+    // Appx userLogin expects URL-encoded form fields (not multipart FormData).
+    // Keep this login request to the documented Appx authentication headers;
+    // a guest User-ID and rotating proxy headers can cause a 400 Bad Request.
+    const form = new URLSearchParams();
+    form.set('email', email.trim());
+    form.set('password', password);
+    const upRes = await fetch(`${DISHA_API}/post/userLogin`, {
       method: 'POST',
-      headers: loginHeaders,
-      body: form,
+      headers: {
+        'Client-Service': 'Appx',
+        'Auth-Key': 'appxapi',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json',
+      },
+      body: form.toString(),
     });
     const json: any = await upRes.json().catch(() => null);
     if (!json || Number(json.status) !== 200 || !json.data?.token) {
