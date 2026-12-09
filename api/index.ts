@@ -1249,31 +1249,46 @@ app.post('/api/disha/login', async (req, res) => {
       res.status(400).json({ success: false, error: 'Valid mobile/email and password required' });
       return;
     }
-    // Appx userLogin expects URL-encoded form fields (not multipart FormData).
-    // Keep this login request to the documented Appx authentication headers;
-    // a guest User-ID and rotating proxy headers can cause a 400 Bad Request.
-    const form = new URLSearchParams();
-    form.set('email', email.trim());
-    form.set('password', password);
+
+    // Appx login uses multipart form fields. Let FormData generate its boundary.
+    // Retain the same Appx client headers used by the rest of the Disha integration.
+    const form = new FormData();
+    form.append('email', email.trim());
+    form.append('password', password);
+    const loginHeaders = buildDishaHeaders(undefined, '0');
+    loginHeaders['Accept'] = 'application/json';
     const upRes = await fetch(`${DISHA_API}/post/userLogin?extra_details=0`, {
       method: 'POST',
-      headers: {
-        'Client-Service': 'Appx',
-        'Auth-Key': 'appxapi',
-        'User-ID': '0',
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Accept': 'application/json',
-      },
-      body: form.toString(),
+      headers: loginHeaders,
+      body: form,
     });
-    const json: any = await upRes.json().catch(() => null);
+
+    const responseText = await upRes.text();
+    let json: any = null;
+    try {
+      json = responseText ? JSON.parse(responseText) : null;
+    } catch {
+      json = null;
+    }
+
     if (!json || Number(json.status) !== 200 || !json.data?.token) {
+      const upstreamMessage = String(json?.message || json?.error || '').replace(/[\\r\\n\\t]+/g, ' ').slice(0, 180);
+      // Never log submitted identifiers, passwords, tokens, or request headers.
+      console.warn('[HIMDOC_LOGIN_DIAG]', JSON.stringify({
+        upstreamHttpStatus: upRes.status,
+        upstreamAppStatus: json?.status ?? null,
+        upstreamMessage: upstreamMessage || 'non-JSON or empty response',
+        responseBytes: Buffer.byteLength(responseText, 'utf8'),
+      }));
       res.status(401).json({
         success: false,
-        error: json?.message || 'Login failed. Check your mobile/email and password.',
+        error: upstreamMessage
+          ? `Disha login rejected (HTTP ${upRes.status}): ${upstreamMessage}`
+          : `Disha login returned an unreadable response (HTTP ${upRes.status}).`,
       });
       return;
     }
+
     res.json({
       success: true,
       data: {
@@ -1284,7 +1299,8 @@ app.post('/api/disha/login', async (req, res) => {
       },
     });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err?.message || 'Login failed' });
+    console.error('[HIMDOC_LOGIN_PROXY_ERROR]', String(err?.message || 'Unknown login proxy error').slice(0, 180));
+    res.status(502).json({ success: false, error: 'Disha login service could not be reached. Please retry shortly.' });
   }
 });
 
