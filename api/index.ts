@@ -1255,11 +1255,12 @@ app.post('/api/disha/login', async (req, res) => {
     const form = new URLSearchParams();
     form.set('email', email.trim());
     form.set('password', password);
-    const upRes = await fetch(`${DISHA_API}/post/userLogin`, {
+    const upRes = await fetch(`${DISHA_API}/post/userLogin?extra_details=0`, {
       method: 'POST',
       headers: {
         'Client-Service': 'Appx',
         'Auth-Key': 'appxapi',
+        'User-ID': '0',
         'Content-Type': 'application/x-www-form-urlencoded',
         'Accept': 'application/json',
       },
