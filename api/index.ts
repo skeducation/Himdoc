@@ -1266,11 +1266,20 @@ app.post('/api/disha/login', async (req, res) => {
       'Content-Type': 'application/x-www-form-urlencoded',
       'Accept': 'application/json',
     };
-    const upRes = await fetch(`${DISHA_API}/post/userLogin`, {
-      method: 'POST',
-      headers: loginHeaders,
-      body: form.toString(),
-    });
+    // Do not let a slow/unresponsive upstream leave the login UI spinning forever.
+    const upstreamController = new AbortController();
+    const upstreamTimeout = setTimeout(() => upstreamController.abort(), 12000);
+    let upRes: Response;
+    try {
+      upRes = await fetch(`${DISHA_API}/post/userLogin`, {
+        method: 'POST',
+        headers: loginHeaders,
+        body: form.toString(),
+        signal: upstreamController.signal,
+      });
+    } finally {
+      clearTimeout(upstreamTimeout);
+    }
 
     const responseText = await upRes.text();
     let json: any = null;
@@ -1308,8 +1317,14 @@ app.post('/api/disha/login', async (req, res) => {
       },
     });
   } catch (err: any) {
-    console.error('[HIMDOC_LOGIN_PROXY_ERROR]', String(err?.message || 'Unknown login proxy error').slice(0, 180));
-    res.status(502).json({ success: false, error: 'Disha login service could not be reached. Please retry shortly.' });
+    const timedOut = err?.name === 'AbortError';
+    console.error('[HIMDOC_LOGIN_PROXY_ERROR]', timedOut ? 'Disha upstream login timed out after 12s' : String(err?.message || 'Unknown login proxy error').slice(0, 180));
+    res.status(timedOut ? 504 : 502).json({
+      success: false,
+      error: timedOut
+        ? 'Disha login server took too long to respond. Please retry.'
+        : 'Disha login service could not be reached. Please retry shortly.',
+    });
   }
 });
 
