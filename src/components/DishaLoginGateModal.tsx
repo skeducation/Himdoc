@@ -47,7 +47,7 @@ export const DishaLoginGateModal: React.FC<DishaLoginGateModalProps> = ({
         await loginDishaDirect(phoneInput, passwordInput);
         setStatusMsg({
           type: 'ok',
-          text: 'Disha account verified! Opening GB STUDY...',
+          text: 'Disha account verified! Opening HIMDOC...',
         });
         window.setTimeout(() => {
           onLoggedIn();
@@ -79,7 +79,7 @@ export const DishaLoginGateModal: React.FC<DishaLoginGateModalProps> = ({
         });
         setStatusMsg({
           type: 'ok',
-          text: 'Disha token verified! Opening GB STUDY...',
+          text: 'Disha token verified! Opening HIMDOC...',
         });
         window.setTimeout(() => {
           onLoggedIn();
@@ -136,7 +136,7 @@ export const DishaLoginGateModal: React.FC<DishaLoginGateModalProps> = ({
                 <div className="absolute inset-[4px] overflow-hidden rounded-full bg-white">
                   <img
                     src={logoUrl}
-                    alt="GB STUDY"
+                    alt="HIMDOC"
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
                     onError={(e) => {
@@ -147,10 +147,10 @@ export const DishaLoginGateModal: React.FC<DishaLoginGateModalProps> = ({
               </div>
               <div>
                 <h1
-                  data-gb-brand="1"
+                  data-himdoc-brand="1"
                   className="font-['Cinzel',serif] text-xl font-extrabold tracking-wide text-white"
                 >
-                  GB STUDY
+                  HIMDOC
                 </h1>
                 <p className="text-xs font-medium text-amber-300/90">
                   Disha Online Classes Portal
@@ -207,7 +207,7 @@ export const DishaLoginGateModal: React.FC<DishaLoginGateModalProps> = ({
               <div className="absolute inset-[4px] overflow-hidden rounded-full bg-white">
                 <img
                   src={logoUrl}
-                  alt="GB STUDY"
+                  alt="HIMDOC"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
                 />
@@ -215,10 +215,10 @@ export const DishaLoginGateModal: React.FC<DishaLoginGateModalProps> = ({
             </div>
             <div>
               <h1
-                data-gb-brand="1"
+                data-himdoc-brand="1"
                 className="font-['Cinzel',serif] text-lg font-extrabold tracking-wide text-white"
               >
-                GB STUDY
+                HIMDOC
               </h1>
               <p className="text-xs text-slate-400">Official Disha Account Login</p>
             </div>
@@ -374,7 +374,7 @@ export const DishaLoginGateModal: React.FC<DishaLoginGateModalProps> = ({
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <>
-                  <span>Continue to GB STUDY</span>
+                  <span>Continue to HIMDOC</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -383,8 +383,8 @@ export const DishaLoginGateModal: React.FC<DishaLoginGateModalProps> = ({
 
           <p className="mt-5 text-center text-[11px] text-slate-500">
             Your credentials stay private to your browser session on{' '}
-            <span data-gb-brand="1" className="font-semibold text-slate-300">
-              GB STUDY
+            <span data-himdoc-brand="1" className="font-semibold text-slate-300">
+              HIMDOC
             </span>
             .
           </p>

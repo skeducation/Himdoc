@@ -1,6 +1,8 @@
 {
-  "name": "GB STUDY",
-  "description": "GB STUDY - All Batches, Lectures, PDFs, DPPs & Notes",
+  "name": "HIMDOC",
+  "description": "HIMDOC - Study batches, lectures, PDFs, DPPs and notes.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

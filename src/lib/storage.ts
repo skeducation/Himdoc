@@ -1,6 +1,7 @@
 import { BatchItem } from './dishaApi';
 
-const WISHLIST_KEY = 'gb_study_wishlist_v1';
+const WISHLIST_KEY = 'himdoc_wishlist_v1';
+const LEGACY_WISHLIST_KEY = 'gb_study_wishlist_v1';
 const DB_NAME = 'gb_offline_downloads';
 const STORE_NAME = 'items';
 
@@ -18,7 +19,8 @@ export interface OfflineItem {
 
 export function getWishlistBatches(): BatchItem[] {
   try {
-    const raw = localStorage.getItem(WISHLIST_KEY);
+    const raw = localStorage.getItem(WISHLIST_KEY) || localStorage.getItem(LEGACY_WISHLIST_KEY);
+    if (raw && !localStorage.getItem(WISHLIST_KEY)) localStorage.setItem(WISHLIST_KEY, raw);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];

@@ -1,20 +1,14 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# HIMDOC
 
-# Run and deploy your AI Studio app
+HIMDOC is a student learning app for accessing batches, lectures, PDFs, DPPs and notes.
 
-This contains everything you need to run your app locally.
+## Run locally
 
-View your app in AI Studio: https://ai.studio/apps/e744e8b4-a116-4e84-8d23-c108fa6844cb
+1. Install Node.js.
+2. Install dependencies with `npm install`.
+3. Set `GEMINI_API_KEY` in `.env.local` if the configured Gemini features are used.
+4. Start the development server with `npm run dev`.
 
-## Run Locally
+## Production
 
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+The project is configured for Vercel deployment. The production project URL is managed by the linked Vercel project.

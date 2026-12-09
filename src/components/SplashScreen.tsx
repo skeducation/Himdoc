@@ -36,7 +36,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
       {/* Top Edition Tag */}
       <div className="relative z-10 flex items-center gap-2.5 text-[11px] font-bold tracking-[0.28em] text-amber-300/90 uppercase">
         <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" />
-        <span>GB STUDY</span>
+        <span>HIMDOC</span>
         <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" />
       </div>
 
@@ -49,10 +49,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
           <div className="absolute inset-3 rounded-full border-2 border-indigo-500/35 border-t-amber-400 gb-splash-ring-reverse" />
           {/* Glow */}
           <div className="absolute inset-6 rounded-full bg-amber-500/15 blur-xl" />
-          {/* GB STUDY Icon */}
+          {/* HIMDOC Icon */}
           <img
-            src="/gb-study-logo.png"
-            alt="GB STUDY"
+            src="/himdoc-icon.webp"
+            alt="HIMDOC"
             className="relative z-10 w-24 h-24 rounded-full object-cover border-2 border-amber-400/70 shadow-[0_0_30px_rgba(245,158,11,0.45)]"
           />
         </div>
@@ -61,7 +61,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
           className="text-3xl sm:text-4xl font-black tracking-[0.18em] gb-gold-text text-center"
           style={{ fontFamily: "'Cinzel', serif" }}
         >
-          GB STUDY
+          HIMDOC
         </h1>
 
         <div className="flex items-center gap-3 mt-2.5">
@@ -91,7 +91,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
       <div className="relative z-10 flex items-center gap-2 text-[11px] font-semibold tracking-widest text-slate-400">
         <span className="text-amber-400">✦</span>
         <span>Crafted by</span>
-        <strong className="text-amber-300 tracking-wider">GB STUDY</strong>
+        <strong className="text-amber-300 tracking-wider">HIMDOC</strong>
         <span className="text-amber-400">✦</span>
       </div>
     </div>
