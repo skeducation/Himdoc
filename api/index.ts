@@ -955,7 +955,7 @@ function encryptHimdocEnvelope(data: any, keySeed: string): { _gb: number; _d: s
 }
 
 const BLOCKED_SCRAPER_UA_REGEX =
-  /curl\/|python-requests|python-urllib|aiohttp|httpx|axios\/|node-fetch|undici|postmanruntime|insomnia|go-http-client|wget\/|scrapy|httpie|okhttp|java\/|libwww-perl|cloudflare-workers|phantomjs/i;
+  /curl\/|python-requests|python-urllib|aiohttp|httpx|axios\/|node-fetch|undici|postmanruntime|insomnia|go-http-client|wget\/|scrapy|httpie|okhttp|java\/|libwww-perl|phantomjs/i;
 
 export const app = express();
 
@@ -1004,7 +1004,7 @@ app.use((req, res, next) => {
     }
 
     // 1. Block automated CLI scrapers, bots, and proxy workers
-    if (!ua || BLOCKED_SCRAPER_UA_REGEX.test(ua) || req.headers['cf-worker']) {
+    if (!ua || BLOCKED_SCRAPER_UA_REGEX.test(ua)) {
       res.status(403).json({
         success: false,
         error: 'Access Denied: Automated scraping & proxy workers are blocked by HIMDOC Shield.',
