@@ -1250,13 +1250,22 @@ app.post('/api/disha/login', async (req, res) => {
       return;
     }
 
-    // Appx login uses multipart form fields. Let FormData generate its boundary.
-    // Retain the same Appx client headers used by the rest of the Disha integration.
+    // Disha Appx login expects the Windows client request shape.
+    // Do not reuse the generic website headers or spoof client IP headers here.
     const form = new FormData();
+    form.append('source', 'windows');
+    form.append('phone', email.trim());
     form.append('email', email.trim());
     form.append('password', password);
-    const loginHeaders = buildDishaHeaders(undefined, '0');
-    loginHeaders['Accept'] = 'application/json';
+    form.append('mydeviceid', 'HIMDOCWEB01');
+    form.append('extra_details', '1');
+
+    const loginHeaders: Record<string, string> = {
+      'Auth-Key': 'appxapi',
+      'Client-Service': 'Appx',
+      'Source': 'windows',
+      'Accept': 'application/json',
+    };
     const upRes = await fetch(`${DISHA_API}/post/userLogin?extra_details=0`, {
       method: 'POST',
       headers: loginHeaders,
