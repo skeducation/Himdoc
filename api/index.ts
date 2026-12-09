@@ -1256,12 +1256,13 @@ app.post('/api/disha/login', async (req, res) => {
     form.append('email', email.trim());
     form.append('password', password);
 
+    // Keep the same Appx website identity used by the working GB DOC client.
+    // Use a normal Android browser UA; do not forge client IP or bypass upstream limits.
     const loginHeaders: Record<string, string> = {
       'Auth-Key': 'appxapi',
       'Client-Service': 'Appx',
       'source': 'website',
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
-      'Accept': 'application/json',
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.135 Mobile Safari/537.36',
     };
     // Do not let a slow/unresponsive upstream leave the login UI spinning forever.
     const upstreamController = new AbortController();
