@@ -4801,6 +4801,8 @@ async function prepareDownloadJobFile(
           job.progress = 8;
           job.message = `Downloading video segments (0/${segments.length})...`;
 
+          let lastSegmentHttpStatus = 0;
+          let lastSegmentHost = '';
           const fetchSegmentWithRetry = async (seg: { url: string; iv: Buffer; encrypted: boolean }): Promise<Buffer | null> => {
             for (let attempt = 0; attempt < 3; attempt++) {
               if (signal.aborted || job.status === 'cancelled') return null;
@@ -4815,7 +4817,12 @@ async function prepareDownloadJobFile(
                     'Referer': `${APPX_PLAY_ORIGIN}/`,
                   },
                 });
-                if (!segRes.ok) continue;
+                if (!segRes.ok) {
+                  lastSegmentHttpStatus = segRes.status;
+                  try { lastSegmentHost = new URL(seg.url).host; } catch { lastSegmentHost = 'video host'; }
+                  if (segRes.status === 401 || segRes.status === 403) break;
+                  continue;
+                }
 
                 let rawBytes: Buffer;
                 if (ext === '.ts') {
@@ -4852,6 +4859,18 @@ async function prepareDownloadJobFile(
               }
               const batch = segments.slice(i, i + BATCH_SIZE);
               const buffers = await Promise.all(batch.map((s) => fetchSegmentWithRetry(s)));
+              if (buffers.some((buf) => !buf || buf.length === 0)) {
+                tsStream.destroy();
+                fs.promises.unlink(tsPath).catch(() => {});
+                if (lastSegmentHttpStatus === 401) {
+                  failJob(`Video host rejected the class session (HTTP 401 from ${lastSegmentHost}). Please sign in to Disha again and reopen this lecture so its access link can refresh.`);
+                } else if (lastSegmentHttpStatus === 403) {
+                  failJob(`Video host denied this class stream (HTTP 403 from ${lastSegmentHost}). The lecture link may have expired or access may not be available for this account.`);
+                } else {
+                  failJob('A video segment could not be downloaded. The source may have expired or the connection was interrupted; reopen the lecture and try again.');
+                }
+                return;
+              }
               for (const buf of buffers) {
                 if (buf && buf.length > 0) {
                   if (!tsStream.write(buf)) {
