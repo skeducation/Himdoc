@@ -1514,6 +1514,8 @@ app.get('/api/disha/batches', async (_req, res) => {
 app.get('/api/disha/subjects', async (req, res) => {
   try {
     const batchId = String(req.query.batchId || req.query.batch_id || '');
+    const sessionToken = String(req.headers['x-disha-token'] || '').trim();
+    const sessionUserId = String(req.headers['x-disha-userid'] || '').trim();
     if (!batchId) {
       res.status(400).json({ success: false, error: 'batchId required' });
       return;
@@ -1523,8 +1525,8 @@ app.get('/api/disha/subjects', async (req, res) => {
     if (sibling) {
       try {
         const [ccJson, rootHostJson] = await Promise.all([
-          dishaFolderContents(sibling.hostCourseId, sibling.crashFolderId),
-          dishaFolderContents(sibling.hostCourseId, '-1', undefined, undefined, 1800000),
+          dishaFolderContents(sibling.hostCourseId, sibling.crashFolderId, sessionToken, sessionUserId),
+          dishaFolderContents(sibling.hostCourseId, '-1', sessionToken, sessionUserId, 1800000),
         ]);
         const ccFolders = (Array.isArray(ccJson?.data) ? ccJson.data : []).filter(
           (x: any) => String(x.material_type || '').toUpperCase() === 'FOLDER'
@@ -1535,7 +1537,9 @@ app.get('/api/disha/subjects', async (req, res) => {
         if (hostRootFolders.length === 1) {
           const innerHost = await dishaFolderContents(
             sibling.hostCourseId,
-            String(hostRootFolders[0].id)
+            String(hostRootFolders[0].id),
+            sessionToken,
+            sessionUserId
           );
           hostRootFolders = (Array.isArray(innerHost?.data) ? innerHost.data : []).filter(
             (x: any) => String(x.material_type || '').toUpperCase() === 'FOLDER'
@@ -1565,20 +1569,20 @@ app.get('/api/disha/subjects', async (req, res) => {
     const knownHomeId = rootHomeFolderCache.get(batchId);
 
     if (knownHomeId) {
-      const innerJson = await dishaFolderContents(batchId, knownHomeId);
+      const innerJson = await dishaFolderContents(batchId, knownHomeId, sessionToken, sessionUserId);
       const innerItems = Array.isArray(innerJson?.data) ? innerJson.data : [];
       folders = innerItems.filter((x: any) => String(x.material_type || '').toUpperCase() === 'FOLDER');
     }
 
     if (folders.length === 0) {
-      const rootJson = await dishaFolderContents(batchId, '-1', undefined, undefined, 1800000);
+      const rootJson = await dishaFolderContents(batchId, '-1', sessionToken, sessionUserId, 1800000);
       const items = Array.isArray(rootJson?.data) ? rootJson.data : [];
       folders = items.filter((x: any) => String(x.material_type || '').toUpperCase() === 'FOLDER');
 
       if (folders.length === 1 && items.length === 1) {
         const homeFolderId = String(folders[0].id);
         rootHomeFolderCache.set(batchId, homeFolderId);
-        const innerJson = await dishaFolderContents(batchId, homeFolderId);
+        const innerJson = await dishaFolderContents(batchId, homeFolderId, sessionToken, sessionUserId);
         const innerItems = Array.isArray(innerJson?.data) ? innerJson.data : [];
         const innerFolders = innerItems.filter((x: any) => String(x.material_type || '').toUpperCase() === 'FOLDER');
         if (innerFolders.length > 0) {
@@ -1606,13 +1610,15 @@ app.get('/api/disha/chapters', async (req, res) => {
   try {
     const batchId = String(req.query.batchId || req.query.batch_id || '');
     const subjectId = String(req.query.subjectId || req.query.subject_id || '');
+    const sessionToken = String(req.headers['x-disha-token'] || '').trim();
+    const sessionUserId = String(req.headers['x-disha-userid'] || '').trim();
     if (!batchId || !subjectId) {
       res.status(400).json({ success: false, error: 'batchId and subjectId required' });
       return;
     }
 
     const effectiveCourseId = resolveEffectiveCourseId(batchId);
-    const json = await dishaFolderContents(effectiveCourseId, subjectId);
+    const json = await dishaFolderContents(effectiveCourseId, subjectId, sessionToken, sessionUserId);
     const items = Array.isArray(json?.data) ? json.data : [];
     const folders = items.filter((x: any) => String(x.material_type || '').toUpperCase() === 'FOLDER');
     const directMedia = items.filter((x: any) => String(x.material_type || '').toUpperCase() !== 'FOLDER');
