@@ -1142,14 +1142,17 @@ app.use((req, res, next) => {
       (req as any).gbSlot = Math.min(TOTAL_LOAD_SLOTS, Math.max(1, Math.floor(rawSlot)));
     }
 
-    if (cleanPathname !== '/api/disha/login') {
+    // The batch catalogue is public and must not require a Disha account.
+    // All content routes (subjects, chapters, lectures, videos and PDFs) remain
+    // protected by the user's upstream Disha session.
+    if (cleanPathname !== '/api/disha/login' && cleanPathname !== '/api/disha/batches') {
       const reqUid = String(req.headers['x-disha-userid'] || '').trim();
       const reqTok = String(req.headers['x-disha-token'] || '').trim();
       if (!reqUid || reqTok.length < 20) {
         res.status(401).json({
           success: false,
           loginRequired: true,
-          error: 'Please sign in with your Disha account to continue.',
+          error: 'Please sign in with your Disha account to open protected course content.',
         });
         return;
       }
