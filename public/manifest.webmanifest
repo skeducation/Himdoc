@@ -2,18 +2,22 @@
   "id": "/",
   "name": "HIMDOC",
   "short_name": "HIMDOC",
-  "description": "HIMDOC study app",
+  "description": "HIMDOC study app for batches, lectures and study materials.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0755c9",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f8f9fa",
   "theme_color": "#0755c9",
+  "categories": ["education"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/himdoc-icon.webp",
       "sizes": "512x512",
       "type": "image/webp",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
