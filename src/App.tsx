@@ -436,7 +436,9 @@ export function App() {
       setHasCustomToken(false);
       setActiveVideo(null);
       setActivePdf(null);
-      showToast('Disha authorization is required for this content.');
+      setAuthMode('credentials');
+      setShowAuthModal(true);
+      showToast('Disha login is required to open protected content.');
     };
     window.addEventListener('gb:login-required', onLoginRequired);
     return () => window.removeEventListener('gb:login-required', onLoginRequired);
@@ -3700,6 +3702,77 @@ export function App() {
                 </div>
               );
             })}
+        </div>
+      )}
+
+      {/* Disha account login for provider-authorized study content */}
+      {showAuthModal && (
+        <div
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+          onClick={() => !authLoading && setShowAuthModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="disha-login-title"
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-gray-700 dark:bg-gray-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 id="disha-login-title" className="text-lg font-bold">Disha Account Login</h2>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Login is needed only for protected videos, PDFs and course content. Batch list remains public.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close login"
+                disabled={authLoading}
+                onClick={() => setShowAuthModal(false)}
+                className="rounded-lg p-2 text-gray-500 hover:bg-slate-100 dark:hover:bg-gray-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleLoginSubmit} className="space-y-3">
+              <label className="block text-xs font-semibold">
+                Disha registered mobile number or email
+                <input
+                  type="text"
+                  autoComplete="username"
+                  required
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value)}
+                  placeholder="Mobile number or email"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-[#5a4bda] dark:border-gray-700 dark:bg-gray-950"
+                />
+              </label>
+              <label className="block text-xs font-semibold">
+                Disha account password
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="Enter your Disha password"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-[#5a4bda] dark:border-gray-700 dark:bg-gray-950"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={authLoading || !phoneInput.trim() || !passwordInput}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#5a4bda] px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {authLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                {authLoading ? 'Signing in…' : 'Login and open content'}
+              </button>
+              <p className="text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                Your credentials are sent to the Disha login endpoint through HIMDOC. Use only your own authorized account. HIMDOC cannot unlock content your account is not permitted to access.
+              </p>
+            </form>
+          </div>
         </div>
       )}
 
