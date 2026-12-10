@@ -1395,39 +1395,98 @@ app.post('/api/public/disha-record', async (req, res) => {
   }
 });
 
+// Public batch catalogue source. This endpoint is used only for the public course list;
+// subject, lecture, video and PDF routes retain their existing upstream authorization.
+async function fetchPublicAistudioBatchCatalog(): Promise<any[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch('https://gb-study-dishaonlineclasses.ai.studio/api/Disha/batches', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`Public catalogue returned HTTP ${response.status}`);
+    const payload: any = await response.json();
+
+    const findCourseArray = (value: any, depth = 0): any[] => {
+      if (Array.isArray(value)) {
+        if (value.some((item) => item && typeof item === 'object' &&
+          (item.id || item.course_id || item.batch_id || item.courseId))) return value;
+        return [];
+      }
+      if (!value || typeof value !== 'object' || depth > 5) return [];
+      for (const key of ['batches', 'courses', 'data', 'result', 'items', 'response']) {
+        const found = findCourseArray(value[key], depth + 1);
+        if (found.length) return found;
+      }
+      return [];
+    };
+
+    const rows = findCourseArray(payload);
+    return rows.map((item: any) => {
+      const id = String(item.id ?? item.course_id ?? item.batch_id ?? item.courseId ?? '').trim();
+      const name = String(item.course_name ?? item.batch_name ?? item.name ?? item.title ?? '').trim();
+      const rawThumb = String(item.course_thumbnail ?? item.thumbnail ?? item.image ?? item.logo ?? '').trim();
+      const thumbnail = rawThumb.startsWith('//') ? `https:${rawThumb}` :
+        (/^https?:\/\//i.test(rawThumb) ? rawThumb : '/himdoc-icon.webp');
+      return {
+        id,
+        name,
+        thumbnail,
+        description: item.course_description ?? item.description ?? '',
+        price: item.price ?? item.fee ?? '',
+        mrp: item.mrp ?? item.original_price ?? '',
+        validity: item.validity ?? item.duration ?? '12 Months',
+        startDate: item.start_date ?? item.startDate ?? '',
+        endDate: item.end_date ?? item.endDate ?? '',
+        folderWiseCourse: Number(item.folder_wise_course ?? item.folderWiseCourse ?? 1) === 1,
+      };
+    }).filter((item: any) => item.id && item.name);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 // 3. Disha Batches (All 25 real Disha batches with exact official names and thumbnails)
 app.get('/api/disha/batches', async (_req, res) => {
   try {
-    const allJson = await dishaGet(
-      '/get/courselistnewv2?exam_name=&start=-1&userid=0',
-      undefined,
-      undefined,
-      60000
-    ).catch(() => ({ data: [] }));
-
-    const rawList = Array.isArray(allJson?.data) ? allJson.data : [];
-    const catalogList = rawList
-      .filter((b: any) => String(b?.type || 'COURSE').toUpperCase() === 'COURSE' && b?.id)
-      .map((b: any) => {
-        const rawThumb = String(b.course_thumbnail || b.thumbnail || '').trim();
-        const validThumb = /^https?:\/\//i.test(rawThumb)
-          ? rawThumb
-          : rawThumb.startsWith('//')
-          ? `https:${rawThumb}`
-          : '';
-        return {
-          id: String(b.id),
-          name: String(b.course_name || b.name || '').trim(),
-          thumbnail: validThumb || '/himdoc-icon.webp',
-          description: b.course_description || '',
-          price: b.price ?? '',
-          mrp: b.mrp ?? '',
-          validity: b.validity || '12 Months',
-          startDate: b.start_date || '',
-          endDate: b.end_date || '',
-          folderWiseCourse: Number(b.folder_wise_course ?? 1) === 1,
-        };
-      });
+    // Prefer the user's supplied public catalogue API. If it is temporarily unavailable,
+    // fall back to the existing public Disha course-list endpoint.
+    let catalogList: any[] = [];
+    try {
+      catalogList = await fetchPublicAistudioBatchCatalog();
+    } catch {
+      const allJson = await dishaGet(
+        '/get/courselistnewv2?exam_name=&start=-1&userid=0',
+        undefined,
+        undefined,
+        60000
+      ).catch(() => ({ data: [] }));
+      const rawList = Array.isArray(allJson?.data) ? allJson.data : [];
+      catalogList = rawList
+        .filter((b: any) => String(b?.type || 'COURSE').toUpperCase() === 'COURSE' && b?.id)
+        .map((b: any) => {
+          const rawThumb = String(b.course_thumbnail || b.thumbnail || '').trim();
+          const validThumb = /^https?:\/\//i.test(rawThumb)
+            ? rawThumb
+            : rawThumb.startsWith('//')
+            ? `https:${rawThumb}`
+            : '';
+          return {
+            id: String(b.id),
+            name: String(b.course_name || b.name || '').trim(),
+            thumbnail: validThumb || '/himdoc-icon.webp',
+            description: b.course_description || '',
+            price: b.price ?? '',
+            mrp: b.mrp ?? '',
+            validity: b.validity || '12 Months',
+            startDate: b.start_date || '',
+            endDate: b.end_date || '',
+            folderWiseCourse: Number(b.folder_wise_course ?? 1) === 1,
+          };
+        });
+    }
 
     const seen = new Set<string>();
     const merged: any[] = [];
