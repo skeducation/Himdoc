@@ -881,40 +881,59 @@ export async function startLectureDownloadJob(params: {
   });
 
   if (json?.clientRelayRequired && Array.isArray(json.relayCandidates)) {
+    let relayFailure = '';
     for (const cand of json.relayCandidates) {
       try {
         const relayRes = await fetch(cand.relayUrl, {
           method: cand.relayMethod || 'GET',
           headers: cand.relayHeaders,
+          cache: 'no-store',
         });
-        if (!relayRes.ok) continue;
-        const relayJson = await relayRes.json().catch(() => null);
-        if (relayJson?.data && typeof relayJson.data === 'object') {
-          await himdocProtectedFetch('/api/disha/resolve-raw', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              batchId: payload.batchId,
-              lectureId: payload.lectureId,
-              chapterId: payload.chapterId,
-              rawData: relayJson.data,
-            }),
-          });
-          json = await himdocProtectedFetch('/api/disha/download-prepare', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          if (json?.jobId) break;
+        if (!relayRes.ok) {
+          relayFailure = `Disha video details request failed (HTTP ${relayRes.status}).`;
+          continue;
         }
-      } catch {
-        // try next candidate
+        const relayJson = await relayRes.json().catch(() => null);
+        if (!relayJson?.data || typeof relayJson.data !== 'object') {
+          relayFailure = 'Disha did not return the lecture download details.';
+          continue;
+        }
+        const resolved = await himdocProtectedFetch('/api/disha/resolve-raw', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            batchId: payload.batchId,
+            lectureId: payload.lectureId,
+            chapterId: payload.chapterId,
+            rawData: relayJson.data,
+          }),
+        });
+        if (!resolved?.success) {
+          relayFailure = resolved?.error || 'HIMDOC could not process the lecture details.';
+          continue;
+        }
+        json = await himdocProtectedFetch('/api/disha/download-prepare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (json?.jobId) break;
+        if (json?.clientRelayRequired) {
+          relayFailure = 'Disha returned lecture details, but no downloadable file source was provided.';
+        } else {
+          relayFailure = json?.error || 'HIMDOC could not prepare this lecture for download.';
+        }
+      } catch (err: any) {
+        relayFailure = err?.message || 'Could not reach Disha to resolve this lecture download.';
       }
+    }
+    if (!json?.jobId && json?.clientRelayRequired) {
+      throw new Error(relayFailure || 'Disha did not provide a downloadable file source for this lecture. It may be playback-only or protected.');
     }
   }
 
   if (!json?.success || !json?.jobId) {
-    throw new Error(json?.error || 'Could not start lecture download.');
+    throw new Error(json?.error || 'HIMDOC could not start this download. Please retry once.');
   }
 
   return {
