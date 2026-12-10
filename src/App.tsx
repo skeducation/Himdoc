@@ -442,17 +442,15 @@ export function App() {
     return () => window.removeEventListener('gb:login-required', onLoginRequired);
   }, [showToast]);
 
+  // Public batch catalogue is loaded independently of any Disha account session.
+  // Protected subjects, lectures, videos and PDFs continue to follow upstream authorization.
   useEffect(() => {
-    if (!hasCustomToken) {
-      setLoadingBatches(false);
-      return;
-    }
     loadBatches(false);
     const interval = setInterval(() => {
       loadBatches(true);
     }, 45000);
     return () => clearInterval(interval);
-  }, [hasCustomToken, loadBatches]);
+  }, [loadBatches]);
 
   // Persist wishlist
   useEffect(() => {
