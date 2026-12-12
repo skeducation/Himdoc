@@ -3613,6 +3613,7 @@ app.all('/api/mp/*', async (req, res) => {
       'Origin': isClassxCdn ? 'https://dishaonlineclasses.classx.co.in' : APPX_PLAY_ORIGIN,
       'Referer': isClassxCdn ? 'https://dishaonlineclasses.classx.co.in/' : `${APPX_PLAY_ORIGIN}/`,
       'Accept': (req.headers['accept'] as string) || '*/*',
+      'Accept-Encoding': 'identity',
     };
     if (req.headers['content-type']) {
       fetchHeaders['Content-Type'] = String(req.headers['content-type']);
@@ -3632,6 +3633,10 @@ app.all('/api/mp/*', async (req, res) => {
     if (ct) res.setHeader('Content-Type', ct);
     const cr = upstreamRes.headers.get('content-range');
     if (cr) res.setHeader('Content-Range', cr);
+    const ar = upstreamRes.headers.get('accept-ranges');
+    if (ar) res.setHeader('Accept-Ranges', ar);
+    else res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'private, no-store');
 
     const ab = await upstreamRes.arrayBuffer();
     const buf = Buffer.from(ab);
@@ -3703,9 +3708,10 @@ app.all('/api/mp/*', async (req, res) => {
       }
     }
 
+    res.setHeader('Content-Length', String(buf.length));
     res.send(buf);
   } catch (err: any) {
-    res.status(500).send(err?.message || 'MP segment proxy error');
+    res.status(502).send(err?.message || 'MP segment upstream request failed');
   }
 });
 
