@@ -3408,47 +3408,78 @@ const handleMediaProxy = async (req: express.Request, res: express.Response) => 
       return;
     }
 
-    const upstreamRes = await fetch(targetUrl, {
-      headers: {
-        'User-Agent': BROWSER_UA,
-        'Accept': '*/*',
-        'Referer': 'https://dishaonlineclasses.classx.co.in/',
-      },
-    });
+    const isPdfRoute = req.path.includes('pdf-file');
+    // Encrypted PDFs must be fetched whole before XOR decryption; byte ranges are
+    // applied to the decrypted document below. Video/audio requests forward Range
+    // directly so HLS/DASH players can seek and resume segments correctly.
+    const incomingRange = String(req.headers.range || '');
+    const upstreamHeaders: Record<string, string> = {
+      'User-Agent': BROWSER_UA,
+      'Accept': '*/*',
+      'Accept-Encoding': 'identity',
+      'Referer': 'https://dishaonlineclasses.classx.co.in/',
+    };
+    if (incomingRange && !isPdfRoute && !xorKey) upstreamHeaders.Range = incomingRange;
 
-    if (!upstreamRes.ok) {
+    const upstreamRes = await fetch(targetUrl, { headers: upstreamHeaders });
+    if (!upstreamRes.ok && upstreamRes.status !== 206) {
       res.status(upstreamRes.status).send(`Media CDN HTTP ${upstreamRes.status}`);
       return;
     }
 
     const contentType = upstreamRes.headers.get('content-type') || '';
     const isPdfRequest =
-      req.path.includes('pdf-file') ||
+      isPdfRoute ||
       targetUrl.toLowerCase().includes('.pdf') ||
       Boolean(xorKey) ||
-      contentType.includes('pdf');
+      contentType.toLowerCase().includes('pdf');
 
-    const arrayBuffer = await upstreamRes.arrayBuffer();
-    let buffer: Buffer = Buffer.from(arrayBuffer);
+    let buffer = Buffer.from(await upstreamRes.arrayBuffer());
+    if (isPdfRequest && xorKey) buffer = decryptXor28Pdf(buffer, xorKey);
 
-    if (isPdfRequest && xorKey) {
-      buffer = decryptXor28Pdf(buffer, xorKey);
-    }
-
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    if (
-      isPdfRequest ||
-      (buffer.length >= 4 && buffer[0] === 0x25 && buffer[1] === 0x50 && buffer[2] === 0x44 && buffer[3] === 0x46)
-    ) {
+    if (isPdfRequest) {
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', 'inline; filename="himdoc-notes.pdf"');
-    } else if (contentType) {
-      res.setHeader('Content-Type', contentType);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'private, no-store');
+
+      // Apply byte ranges after decryption so encrypted PDFs are never sliced
+      // before their document bytes have been restored.
+      const rangeMatch = incomingRange.match(/^bytes=(\d*)-(\d*)$/i);
+      if (incomingRange && rangeMatch) {
+        const total = buffer.length;
+        const start = rangeMatch[1] ? Number(rangeMatch[1]) : Math.max(0, total - Number(rangeMatch[2] || 0));
+        const end = rangeMatch[2] ? Math.min(total - 1, Number(rangeMatch[2])) : total - 1;
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start > end || start >= total) {
+          res.setHeader('Content-Range', `bytes */${total}`);
+          res.status(416).end();
+          return;
+        }
+        const part = buffer.subarray(start, end + 1);
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+        res.setHeader('Content-Length', String(part.length));
+        res.send(part);
+        return;
+      }
+      res.setHeader('Content-Length', String(buffer.length));
+      res.send(buffer);
+      return;
     }
 
+    if (contentType) res.setHeader('Content-Type', contentType);
+    const contentRange = upstreamRes.headers.get('content-range');
+    if (contentRange) res.setHeader('Content-Range', contentRange);
+    const acceptRanges = upstreamRes.headers.get('accept-ranges');
+    if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
+    else res.setHeader('Accept-Ranges', 'bytes');
+    const contentLength = upstreamRes.headers.get('content-length');
+    if (contentLength) res.setHeader('Content-Length', contentLength);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.status(upstreamRes.status);
     res.send(buffer);
   } catch (err: any) {
-    res.status(500).send(err?.message || 'Proxy error');
+    res.status(502).send(err?.message || 'Media proxy upstream request failed');
   }
 };
 
