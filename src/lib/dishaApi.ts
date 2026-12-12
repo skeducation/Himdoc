@@ -695,12 +695,13 @@ export async function resolvePdfDetails(
   knownKey?: string
 ): Promise<{ pdfUrl: string; title?: string }> {
   try {
+    // Resolve against the authenticated Disha session each time. A previously
+    // returned CDN URL may be short-lived; sending it back as "u" makes the
+    // server accept the stale URL without refreshing it.
     const qs = new URLSearchParams({
       batchId,
       lectureId: lectureId.replace(/_pdf$/, ''),
       chapterId: chapterId || '',
-      u: knownUrl || '',
-      k: knownKey || '',
     });
     const json = await himdocProtectedFetch(`/api/disha/pdf?${qs.toString()}`);
     if (json?.success && json.data?.pdfUrl) {
@@ -747,8 +748,8 @@ export function buildOpenPdfNewTabUrl(
     lectureId: (params.lectureId || '').replace(/_pdf$/, ''),
     chapterId: params.chapterId || '',
   });
-  if (params.rawPdfUrl) qs.set('u', params.rawPdfUrl);
-  if (params.pdfKey) qs.set('k', params.pdfKey);
+  // Let the server resolve a fresh, authenticated CDN URL instead of
+  // reusing an expired signed URL from an earlier lecture-list response.
   const creds = getSavedDishaCreds();
   if (creds) {
     qs.set('userId', creds.userId);
