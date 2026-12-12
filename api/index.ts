@@ -3408,16 +3408,23 @@ const handleMediaProxy = async (req: express.Request, res: express.Response) => 
       return;
     }
 
-    const upstreamRes = await fetch(targetUrl, {
-      headers: {
-        'User-Agent': BROWSER_UA,
-        'Accept': '*/*',
-        'Referer': 'https://dishaonlineclasses.classx.co.in/',
-      },
-    });
+    const requestHeaders: Record<string, string> = {
+      'User-Agent': BROWSER_UA,
+      'Accept': String(req.headers.accept || '*/*'),
+      'Referer': 'https://dishaonlineclasses.classx.co.in/',
+    };
+    // Preserve byte-range requests for ordinary media. XOR-encrypted PDFs
+    // must be fetched whole so the existing decryption stays byte-aligned.
+    const incomingRange = String(req.headers.range || '');
+    if (incomingRange && !xorKey && /^bytes=\\d*-\\d*(,bytes=\\d*-\\d*)*$/.test(incomingRange)) {
+      requestHeaders.Range = incomingRange;
+    }
+    const upstreamRes = await fetch(targetUrl, { headers: requestHeaders });
 
     if (!upstreamRes.ok) {
-      res.status(upstreamRes.status).send(`Media CDN HTTP ${upstreamRes.status}`);
+      res.status(upstreamRes.status);
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(`Media CDN HTTP ${upstreamRes.status}`);
       return;
     }
 
@@ -3435,7 +3442,12 @@ const handleMediaProxy = async (req: express.Request, res: express.Response) => 
       buffer = decryptXor28Pdf(buffer, xorKey);
     }
 
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Cache-Control', 'private, no-store');
+    const contentRange = upstreamRes.headers.get('content-range');
+    const acceptRanges = upstreamRes.headers.get('accept-ranges');
+    if (contentRange && !xorKey) res.setHeader('Content-Range', contentRange);
+    if (acceptRanges && !xorKey) res.setHeader('Accept-Ranges', acceptRanges);
+    if (upstreamRes.status === 206 && !xorKey) res.status(206);
     if (
       isPdfRequest ||
       (buffer.length >= 4 && buffer[0] === 0x25 && buffer[1] === 0x50 && buffer[2] === 0x44 && buffer[3] === 0x46)
@@ -3446,6 +3458,7 @@ const handleMediaProxy = async (req: express.Request, res: express.Response) => 
       res.setHeader('Content-Type', contentType);
     }
 
+    res.setHeader('Content-Length', String(buffer.length));
     res.send(buffer);
   } catch (err: any) {
     res.status(500).send(err?.message || 'Proxy error');
