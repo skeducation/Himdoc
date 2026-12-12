@@ -3416,7 +3416,7 @@ const handleMediaProxy = async (req: express.Request, res: express.Response) => 
     // Preserve byte-range requests for ordinary media. XOR-encrypted PDFs
     // must be fetched whole so the existing decryption stays byte-aligned.
     const incomingRange = String(req.headers.range || '');
-    if (incomingRange && !xorKey && /^bytes=\\d*-\\d*(,bytes=\\d*-\\d*)*$/.test(incomingRange)) {
+    if (incomingRange && !xorKey && /^bytes=\d*-\d*(,bytes=\d*-\d*)*$/.test(incomingRange)) {
       requestHeaders.Range = incomingRange;
     }
     const upstreamRes = await fetch(targetUrl, { headers: requestHeaders });
