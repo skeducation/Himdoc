@@ -350,6 +350,33 @@ export async function fetchBatches(): Promise<{ data: BatchItem[]; source: strin
   }
 
   const task = (async () => {
+    // Prefer the requested HIM DOC batch catalogue API. Keep the existing
+    // same-origin endpoint as a fallback so the rest of the Disha flow is unchanged.
+    try {
+      const response = await fetch('https://studyapkmod.ai.studio/api/Disha/batches', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        const batches = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.data)
+            ? payload.data
+            : Array.isArray(payload?.batches)
+              ? payload.batches
+              : [];
+        if (batches.length > 0) {
+          const result = { data: batches, source: payload?.source || 'studyapkmod-api' };
+          saveToBrowserVault(vaultKey, result);
+          return result;
+        }
+      }
+    } catch {
+      // Cross-origin/network/API errors fall through to the existing server route.
+    }
+
     try {
       const json = await himdocProtectedFetch('/api/disha/batches');
       if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
@@ -358,7 +385,7 @@ export async function fetchBatches(): Promise<{ data: BatchItem[]; source: strin
         return result;
       }
     } catch {
-      // Fallback to browser vault if offline
+      // Fall back to the last known good batch catalogue when offline.
     }
 
     const cached = browserLastGoodVault.get(vaultKey);
